@@ -80,15 +80,31 @@ public abstract class AsyncDataSourceBase<T> : DependencyObjectNotifyBase, IRefr
             this.RefreshInternal();
     }
 
+    bool refreshing, refreshRequested;
     private async void RefreshInternal() {
-        try {
-            this.Value = await this.RefreshValueAsync();
-        } catch (Exception ex) {
-            this.Value = default;
-            this.Error = ex;
+        // A refresh can take longer than the refresh interval (e.g. an unresponsive remote command).
+        // Run one at a time, and coalesce requests that arrive meanwhile into a single follow-up refresh.
+        if (this.refreshing) {
+            this.refreshRequested = true;
+            return;
         }
 
-        this.ValueTimestamp = DateTime.Now;
+        this.refreshing = true;
+        try {
+            do {
+                this.refreshRequested = false;
+                try {
+                    this.Value = await this.RefreshValueAsync();
+                } catch (Exception ex) {
+                    this.Value = default;
+                    this.Error = ex;
+                }
+
+                this.ValueTimestamp = DateTime.Now;
+            } while (this.refreshRequested);
+        } finally {
+            this.refreshing = false;
+        }
     }
 
     protected abstract Task<T> RefreshValueAsync();

@@ -24,6 +24,15 @@ class ProcessWrapper : IProcess {
         }
     }
 
+    public void Kill() {
+        try {
+            this.Process.Kill(entireProcessTree: true);
+        } catch (Exception e) when (e is InvalidOperationException or Win32Exception or AggregateException) {
+            // already exited or partially killed. Disposing the job still kills the rest of slave processes.
+            Trace.WriteLine($"failed to kill process tree: {e.Message}");
+        }
+    }
+
     public void Dispose() {
         this.Process.Dispose();
         this.job?.Dispose();
