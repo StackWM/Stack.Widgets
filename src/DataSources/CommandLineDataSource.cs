@@ -9,18 +9,25 @@ using System.Windows.Markup;
 /// </summary>
 [ContentProperty(nameof(CommandLineValueSource))]
 public class CommandLineDataSource : AsyncDataSourceBase<string> {
-    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(1);
+    /// <summary>
+    /// Default value of <see cref="Timeout"/>: <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> (no limit).
+    /// </summary>
+    public static readonly TimeSpan DefaultTimeout = System.Threading.Timeout.InfiniteTimeSpan;
 
     public CommandLineValueSource CommandLineValueSource { get; set; } = new();
 
     TimeSpan timeout = DefaultTimeout;
     /// <summary>
-    /// How long to wait for the command to finish writing its output.
-    /// When exceeded, the command is killed together with its child processes,
+    /// Optional limit on how long the command may take to finish writing its output.
+    /// When set to a finite value and exceeded, the command is killed together with its child processes,
     /// and <see cref="AsyncDataSourceBase{T}.Error"/> is set to <see cref="TimeoutException"/>.
-    /// Use <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> to wait indefinitely.
-    /// Default: 1 minute.
+    /// <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> means no limit.
+    /// Default: <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> (no limit: the command may take as long as it needs).
     /// </summary>
+    /// <remarks>
+    /// Regardless of this setting, only one command runs at a time: refreshes requested
+    /// while it is running are coalesced into a single follow-up refresh.
+    /// </remarks>
     public TimeSpan Timeout {
         get => this.timeout;
         set {
